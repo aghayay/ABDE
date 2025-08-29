@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FootNews 3D | أخبار كرة القدم</title>
+  <meta name="description" content="موقع احترافي لأخبار كرة القدم مع خلفية ثلاثية الأبعاد وتصفية وبحث ووضع ليلي."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --bg:#0b0f1a; --bg-soft:#0e1422; --card:#12192b; --text:#eaf0ff; --muted:#9fb0d3; --brand:#4da3ff; --accent:#22d3ee; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:"Cairo", system-ui, -apple-system, Arial, sans-serif; background:var(--bg); color:var(--text); overflow-x:hidden;
+    }
+    /* 3D background canvas */
+    #bg3d{position:fixed; inset:0; z-index:-1; background:radial-gradient(1200px 800px at 80% -10%, #1a2540 0%, #0b0f1a 60%)}
+    /* Glass overlay */
+    .glass{backdrop-filter: blur(8px); background:rgba(18,25,43,.55); border:1px solid rgba(255,255,255,.06)}
+
+    header{
+      position:sticky; top:0; z-index:50; border-bottom:1px solid rgba(255,255,255,.06); background:linear-gradient(180deg, rgba(11,15,26,.9), rgba(11,15,26,.4));
+    }
+    .container{width:min(1200px, 96%); margin-inline:auto}
+    .topbar{display:flex; align-items:center; justify-content:space-between; padding:12px 0}
+    .brand{display:flex; align-items:center; gap:12px}
+    .logo{width:42px; height:42px; border-radius:12px; display:grid; place-items:center; background:conic-gradient(from 180deg, var(--brand), var(--accent)); box-shadow:0 6px 20px rgba(77,163,255,.35)}
+    .brand h1{font-size:20px; margin:0}
+    nav ul{display:flex; gap:10px; list-style:none; padding:0; margin:0}
+    nav a{display:inline-flex; align-items:center; gap:8px; text-decoration:none; color:var(--text); padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.07)}
+    nav a:hover{background:rgba(255,255,255,.06)}
+    .actions{display:flex; align-items:center; gap:10px}
+    .btn{padding:10px 14px; border-radius:12px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.05); color:var(--text); cursor:pointer}
+    .btn.brand{background:linear-gradient(135deg, var(--brand), var(--accent)); color:#031226; font-weight:700; border:0}
+    .btn:active{transform:translateY(1px)}
+
+    /* Hero */
+    .hero{display:grid; grid-template-columns: 1.3fr .7fr; gap:20px; padding:22px 0 18px}
+    .hero-card{border-radius:20px; padding:24px; position:relative}
+    .hero-card h2{margin:0 0 10px; font-size:28px}
+    .hero-card p{margin:0 0 16px; color:var(--muted)}
+    .chips{display:flex; flex-wrap:wrap; gap:8px}
+    .chip{font-size:13px; padding:6px 10px; border-radius:999px; border:1px solid rgba(255,255,255,.08)}
+    .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:16px}
+    .stat{padding:12px; border-radius:14px; text-align:center; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.06)}
+    .stat b{font-size:18px}
+
+    .filters{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px}
+    .input{display:flex; align-items:center; gap:8px; padding:10px 12px; border-radius:12px; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.05); min-width:220px}
+    .input input, .input select{all:unset; width:100%}
+
+    /* Layout */
+    .grid{display:grid; grid-template-columns: 1.6fr .4fr; gap:20px; margin:18px 0 36px}
+    .cards{display:grid; grid-template-columns: repeat(3, 1fr); gap:14px}
+    .card{border-radius:18px; overflow:hidden; border:1px solid rgba(255,255,255,.06)}
+    .thumb{aspect-ratio:16/9; background:#0e1422; position:relative}
+    .thumb img{width:100%; height:100%; object-fit:cover}
+    .badge{position:absolute; top:10px; inset-inline-start:10px; background:rgba(0,0,0,.55); color:#fff; padding:6px 10px; border-radius:999px; font-size:12px; border:1px solid rgba(255,255,255,.18)}
+    .card-body{padding:12px}
+    .meta{display:flex; align-items:center; justify-content:space-between; gap:6px; color:var(--muted); font-size:12px}
+    .card h3{font-size:16px; margin:8px 0}
+    .card p{margin:0; color:var(--muted); font-size:14px}
+
+    aside{display:grid; gap:14px}
+    .panel{border-radius:18px; padding:14px; border:1px solid rgba(255,255,255,.06)}
+    .panel h4{margin:0 0 10px}
+    .list{display:grid; gap:8px}
+    .list a{display:grid; grid-template-columns: 60px 1fr; gap:10px; align-items:center; text-decoration:none; color:var(--text); padding:8px; border-radius:12px}
+    .list a:hover{background:rgba(255,255,255,.05)}
+    .list img{width:60px; height:60px; object-fit:cover; border-radius:10px}
+
+    table{width:100%; border-collapse:collapse; font-size:14px}
+    th, td{padding:8px 10px; border-bottom:1px solid rgba(255,255,255,.06)}
+    th{color:var(--muted); text-align:start; font-weight:600}
+    .tag{display:inline-flex; padding:6px 10px; border-radius:999px; background:rgba(255,255,255,.06); margin:4px; font-size:13px}
+
+    footer{border-top:1px solid rgba(255,255,255,.06); padding:20px 0; color:var(--muted)}
+
+    /* Responsive */
+    @media (max-width: 1000px){
+      .hero{grid-template-columns: 1fr}
+      .grid{grid-template-columns: 1fr}
+      .cards{grid-template-columns: repeat(2, 1fr)}
+    }
+    @media (max-width: 640px){
+      nav ul{display:none}
+      .cards{grid-template-columns: 1fr}
+    }
+
+    /* Light mode */
+    .light{--bg:#f6f8ff; --bg-soft:#fff; --card:#ffffff; --text:#0f172a; --muted:#5b6782}
+    .light #bg3d{background:radial-gradient(1200px 800px at 80% -10%, #cde3ff 0%, #f6f8ff 60%)}
+  </style>
+</head>
+<body>
+  <canvas id="bg3d" aria-hidden="true"></canvas>
+
+  <header class="glass">
+    <div class="container topbar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">⚽</div>
+        <h1>abde_ <span style="opacity:.7">agh_</span></h1>
+      </div>
+      <nav>
+        <ul>
+          <li><a href="#news">الأخبار</a></li>
+          <li><a href="#live">مباشر</a></li>
+          <li><a href="#fixtures">المباريات</a></li>
+          <li><a href="#leagues">الدوريات</a></li>
+        </ul>
+      </nav>
+      <div class="actions">
+        <button id="modeBtn" class="btn" title="وضع ليلي/نهاري">🌙</button>
+        <button class="btn brand">اشترك الآن</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <article class="hero-card glass">
+        <h2>آخر أخبار كرة القدم – تحليل فوري وتغطية احترافية</h2>
+        <p>تابع جديد الانتقالات، النتائج، وترتيب الدوريات الأوروبية والعربية مع تجربة 3D سلسة في الخلفية.</p>
+        <div class="chips">
+          <span class="chip">الدوري الإسباني</span>
+          <span class="chip">الدوري الإنجليزي</span>
+          <span class="chip">دوري أبطال أوروبا</span>
+          <span class="chip">المنتخبات</span>
+        </div>
+        <div class="filters">
+          <label class="input" style="flex:1">
+            🔎 <input id="search" placeholder="ابحث عن خبر، لاعب، فريق…" />
+          </label>
+          <label class="input">
+            🏆
+            <select id="leagueFilter">
+              <option value="all">كل الدوريات</option>
+              <option>الدوري الإنجليزي</option>
+              <option>الدوري الإسباني</option>
+              <option>الدوري الإيطالي</option>
+              <option>الدوري السعودي</option>
+              <option>دوري أبطال أوروبا</option>
+            </select>
+          </label>
+          <label class="input">
+            🕒
+            <select id="sortBy">
+              <option value="latest">الأحدث أولاً</option>
+              <option value="popular">الأكثر تفاعلاً</option>
+            </select>
+          </label>
+        </div>
+        <div class="stats">
+          <div class="stat"><b id="stat-articles">0</b><div>عدد المقالات</div></div>
+          <div class="stat"><b id="stat-lives">0</b><div>مباريات مباشرة</div></div>
+          <div class="stat"><b id="stat-leagues">0</b><div>دوريات مغطاة</div></div>
+        </div>
+      </article>
+      <aside class="hero-card glass" id="live">
+        <h3 style="margin-top:0">مباشر الآن</h3>
+        <table aria-label="Live Scores">
+          <thead><tr><th>المباراة</th><th>الحالة</th><th>النتيجة</th></tr></thead>
+          <tbody id="liveTable"></tbody>
+        </table>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px">* بيانات تجريبية – اربط API لاحقًا</div>
+      </aside>
+    </section>
+
+    <!-- GRID -->
+    <section class="grid" id="news">
+      <div>
+        <div class="cards" id="cards"></div>
+      </div>
+      <aside>
+        <div class="panel glass">
+          <h4>الكلمات الشائعة</h4>
+          <div id="tags"></div>
+        </div>
+        <div class="panel glass" id="fixtures">
+          <h4>مباريات قادمة</h4>
+          <table>
+            <thead><tr><th>التاريخ</th><th>الفريقان</th><th>الدوري</th></tr></thead>
+            <tbody id="fixturesBody"></tbody>
+          </table>
+        </div>
+        <div class="panel glass" id="leagues">
+          <h4>الدوريات</h4>
+          <div id="leaguesList" class="list"></div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <footer class="container">
+    <div style="display:flex; justify-content:space-between; gap:10px; align-items:center; flex-wrap:wrap">
+      <div>© <span id="year"></span> FootNews 3D — صُمّم بمحبة لكرة القدم ⚽</div>
+      <div>بُني باستخدام <b>HTML/CSS/JS</b> و <b>Three.js</b></div>
+    </div>
+  </footer>
+
+  <!-- Three.js CDN -->
+  <script src="https://unpkg.com/three@0.161.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.161.0/examples/js/controls/OrbitControls.js"></script>
+
+  <script>
+  // ========== بيانات تجريبية ==========
+  const NEWS = [
+    {id:1, title:"الريال يعزز الصدارة بثلاثية",
+     league:"الدوري الإسباني", img:"https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?q=80&w=1280&auto=format&fit=crop",
+     excerpt:"انتصار مستحق يعزّز حظوظ الفريق في اللقب.", date:"2025-08-28", views:12890, tags:["ريال مدريد","فينيسيوس","أنشيلوتي"]},
+    {id:2, title:"تشيلسي يضم موهبة جديدة",
+     league:"الدوري الإنجليزي", img:"https://images.unsplash.com/photo-1508098682722-e99c43a406b2?q=80&w=1280&auto=format&fit=crop",
+     excerpt:"صفقة شابة لخط الوسط استعدادًا للموسم.", date:"2025-08-27", views:8420, tags:["تشيلسي","انتقالات","بريميرليغ"]},
+    {id:3, title:"الهلال يفوز في الديربي",
+     league:"الدوري السعودي", img:"https://images.unsplash.com/photo-1543326727-cf6c39b3f016?q=80&w=1280&auto=format&fit=crop",
+     excerpt:"مباراة قوية وحضور جماهيري رائع.", date:"2025-08-26", views:15670, tags:["الهلال","ديربي","رونالدو"]},
+    {id:4, title:"السيتي يتأهل لنصف نهائي الأبطال",
+     league:"دوري أبطال أوروبا", img:"https://images.unsplash.com/photo-1521417531039-74a772b9fd59?q=80&w=1280&auto=format&fit=crop",
+     excerpt:"أداء تكتيكي عالي يحسم المواجهة.", date:"2025-08-25", views:22110, tags:["مانشستر سيتي","غوارديولا","UCL"]},
+    {id:5, title:"ميلان يوقّع مع مهاجم جديد",
+     league:"الدوري الإيطالي", img:"https://images.unsplash.com/photo-1505764706515-aa95265c5abc?q=80&w=1280&auto=format&fit=crop",
+     excerpt:"تعزيزات هجومية قبل إغلاق السوق.", date:"2025-08-24", views:9900, tags:["ميلان","سيري آ","انتقالات"]},
+    {id:6, title:"برشلونة يعود للانتصارات",
+     league:"الدوري الإسباني", img:"https://images.unsplash.com/photo-1517927033932-b3d18e61fb3a?q=80&w=1280&auto=format&fit=crop",
+     excerpt:"تغييرات تكتيكية تثمر بثلاث نقاط.", date:"2025-08-23", views:13120, tags:["برشلونة","لامين يامال","تشافي"]}
+  ];
+
+  const LIVE = [
+    {home:"بايرن", away:"دورتموند", status:"الشوط 2 72'", score:"2 - 1"},
+    {home:"الأهلي", away:"الزمالك", status:"الشوط 1 34'", score:"1 - 0"},
+    {home:"النصر", away:"الهلال", status:"بعد قليل", score:"-"}
+  ];
+
+  const FIXTURES = [
+    {date:"2025-09-01", a:"آرسنال", b:"تشيلسي", league:"الدوري الإنجليزي"},
+    {date:"2025-09-02", a:"ريال مدريد", b:"برشلونة", league:"الدوري الإسباني"},
+    {date:"2025-09-03", a:"إنتر", b:"ميلان", league:"الدوري الإيطالي"}
+  ];
+
+  const LEAGUES = [
+    {name:"الدوري الإسباني", img:"https://upload.wikimedia.org/wikipedia/en/9/92/La_Liga.png"},
+    {name:"الدوري الإنجليزي", img:"https://upload.wikimedia.org/wikipedia/en/f/f2/Premier_League_Logo.svg"},
+    {name:"الدوري الإيطالي", img:"https://upload.wikimedia.org/wikipedia/commons/e/e9/Serie_A_logo_%282019%29.svg"},
+    {name:"الدوري السعودي", img:"https://upload.wikimedia.org/wikipedia/en/7/78/Saudi_Pro_League_Logo.png"},
+    {name:"دوري أبطال أوروبا", img:"https://upload.wikimedia.org/wikipedia/en/e/e1/UEFA_Champions_League_logo_2.svg"}
+  ];
+
+  // ========== بناء الواجهة ==========
+  const cardsEl = document.getElementById('cards');
+  const tagsEl = document.getElementById('tags');
+  const liveTable = document.getElementById('liveTable');
+  const fixturesBody = document.getElementById('fixturesBody');
+  const leaguesList = document.getElementById('leaguesList');
+
+  const statArticles = document.getElementById('stat-articles');
+  const statLives = document.getElementById('stat-lives');
+  const statLeagues = document.getElementById('stat-leagues');
+
+  const search = document.getElementById('search');
+  const leagueFilter = document.getElementById('leagueFilter');
+  const sortBy = document.getElementById('sortBy');
+
+  function renderCards(data){
+    cardsEl.innerHTML = data.map(item => `
+      <article class="card glass">
+        <div class="thumb">
+          <img src="${item.img}" alt="${item.title}" loading="lazy"/>
+          <span class="badge">${item.league}</span>
+        </div>
+        <div class="card-body">
+          <div class="meta"><span>🗓 ${new Date(item.date).toLocaleDateString('ar')}</span><span>👀 ${item.views.toLocaleString('ar')}</span></div>
+          <h3>${item.title}</h3>
+          <p>${item.excerpt}</p>
+        </div>
+      </article>`).join('');
+    statArticles.textContent = data.length;
+  }
+
+  function renderTags(){
+    const all = NEWS.flatMap(n=>n.tags);
+    const freq = Object.entries(all.reduce((a,t)=> (a[t]=(a[t]||0)+1, a), {})).sort((a,b)=>b[1]-a[1]).slice(0,10);
+    tagsEl.innerHTML = freq.map(([t,c])=> `<span class="tag" data-tag="${t}">#${t} (${c})</span>`).join('');
+    tagsEl.querySelectorAll('.tag').forEach(el=> el.addEventListener('click', ()=>{
+      search.value = el.dataset.tag;
+      applyFilters();
+      window.scrollTo({top: document.getElementById('news').offsetTop-80, behavior:'smooth'});
+    }));
+  }
+
+  function renderLive(){
+    liveTable.innerHTML = LIVE.map(m=> `<tr><td>${m.home} vs ${m.away}</td><td>${m.status}</td><td>${m.score}</td></tr>`).join('');
+    statLives.textContent = LIVE.filter(x=> x.status.includes("'" ) || x.status.includes('مباشر')).length;
+  }
+
+  function renderFixtures(){
+    fixturesBody.innerHTML = FIXTURES.map(f=> `<tr><td>${new Date(f.date).toLocaleDateString('ar')}</td><td>${f.a} - ${f.b}</td><td>${f.league}</td></tr>`).join('');
+  }
+
+  function renderLeagues(){
+    leaguesList.innerHTML = LEAGUES.map(l=> `
+      <a href="#" title="${l.name}">
+        <img src="${l.img}" alt="${l.name}"/>
+        <div>
+          <div style="font-weight:700">${l.name}</div>
+          <small style="color:var(--muted)">آخر الأخبار • الترتيب • الهدافون</small>
+        </div>
+      </a>`).join('');
+    statLeagues.textContent = LEAGUES.length;
+  }
+
+  function applyFilters(){
+    const q = search.value.trim();
+    const lg = leagueFilter.value;
+    const sort = sortBy.value;
+    let data = NEWS.filter(n=> lg==='all' ? true : n.league===lg);
+    if(q) data = data.filter(n=> (n.title+" "+n.excerpt+" "+n.tags.join(' ')).includes(q));
+    if(sort==='latest') data.sort((a,b)=> new Date(b.date)-new Date(a.date));
+    if(sort==='popular') data.sort((a,b)=> b.views-a.views);
+    renderCards(data);
+  }
+
+  search.addEventListener('input', applyFilters);
+  leagueFilter.addEventListener('change', applyFilters);
+  sortBy.addEventListener('change', applyFilters);
+
+  // Init
+  renderCards(NEWS.sort((a,b)=> new Date(b.date)-new Date(a.date)));
+  renderTags();
+  renderLive();
+  renderFixtures();
+  renderLeagues();
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  // ========== وضع ليلي/نهاري ==========
+  const modeBtn = document.getElementById('modeBtn');
+  const root = document.documentElement;
+  const saved = localStorage.getItem('theme');
+  if(saved==='light'){document.body.classList.add('light'); modeBtn.textContent='☀️'}
+  modeBtn.addEventListener('click', ()=>{
+    document.body.classList.toggle('light');
+    const isLight = document.body.classList.contains('light');
+    localStorage.setItem('theme', isLight? 'light':'dark');
+    modeBtn.textContent = isLight ? '☀️' : '🌙';
+  });
+
+  // ========== خلفية ثلاثية الأبعاد (Three.js) ==========
+  const canvas = document.getElementById('bg3d');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 100);
+  camera.position.set(0, 0.3, 2.2);
+
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(innerWidth, innerHeight);
+
+  // إضاءة ناعمة
+  const amb = new THREE.AmbientLight(0xffffff, 0.65); scene.add(amb);
+  const dir = new THREE.DirectionalLight(0xffffff, 1.1); dir.position.set(2,2,2); scene.add(dir);
+
+  // كرة قدم بخامة سوداء/بيضاء (نمط بسيط بدون ملفات خارجية)
+  const sphere = new THREE.Group();
+  const r = 0.8;
+  const geo = new THREE.IcosahedronGeometry(r, 2);
+  const matWhite = new THREE.MeshStandardMaterial({color:0xffffff, metalness:0.1, roughness:0.4});
+  const matBlack = new THREE.MeshStandardMaterial({color:0x0f172a, metalness:0.2, roughness:0.3});
+  // تلوين عشوائي لوجوه لمحاكاة نمط كرة القدم
+  const groups = [];
+  for(let i=0;i<geo.attributes.position.count;i+=3){ groups.push(Math.random()>0.7?1:0); }
+  const geoWhite = geo.clone();
+  const geoBlack = geo.clone();
+  const idxWhite = [], idxBlack = [];
+  for(let i=0;i<groups.length;i++){
+    (groups[i]? idxBlack: idxWhite).push(i*3, i*3+1, i*3+2);
+  }
+  geoWhite.setIndex(idxWhite);
+  geoBlack.setIndex(idxBlack);
+  const meshW = new THREE.Mesh(geoWhite, matWhite);
+  const meshB = new THREE.Mesh(geoBlack, matBlack);
+  sphere.add(meshW, meshB);
+  scene.add(sphere);
+
+  // حلقات ضوئية أنيقة
+  const ringGeo = new THREE.TorusGeometry(1.25, 0.006, 16, 200);
+  const ringMat = new THREE.MeshBasicMaterial({color:0x4da3ff, transparent:true, opacity:0.35});
+  const ring = new THREE.Mesh(ringGeo, ringMat); ring.rotation.x = 1.2; scene.add(ring);
+  const ring2 = ring.clone(); ring2.scale.set(0.78,0.78,0.78); ring2.material = ringMat.clone(); ring2.material.opacity=0.22; ring2.rotation.x = -1.0; scene.add(ring2);
+
+  // جسيمات خفيفة
+  const starGeo = new THREE.BufferGeometry();
+  const starCount = 480;
+  const positions = new Float32Array(starCount*3);
+  for(let i=0;i<starCount;i++){
+    positions[i*3+0] = (Math.random()-0.5)*6;
+    positions[i*3+1] = (Math.random()-0.5)*3;
+    positions[i*3+2] = (Math.random()-0.5)*2-1;
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({size:0.01}));
+  scene.add(stars);
+
+  // تفاعل الماوس
+  let targetX = 0, targetY = 0;
+  window.addEventListener('mousemove', (e)=>{
+    const x = (e.clientX / innerWidth) * 2 - 1;
+    const y = (e.clientY / innerHeight) * 2 - 1;
+    targetX = x; targetY = y;
+  });
+
+  function animate(){
+    requestAnimationFrame(animate);
+    sphere.rotation.y += 0.003 + (targetX)*0.002;
+    sphere.rotation.x = (targetY)*0.15;
+    ring.rotation.z += 0.0015;
+    ring2.rotation.z -= 0.0012;
+    stars.rotation.y += 0.0008;
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', ()=>{
+    camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  // ========== مكان ربط API لاحقًا ==========
+  /*
+    مثال سريع لجلب أخبار حقيقية:
+    fetch('YOUR_ENDPOINT')
+      .then(r=>r.json())
+      .then(items=>{ // حوّل العناصر إلى نفس بنية NEWS ثم:
+        renderCards(items);
+      });
+  */
+  </script>
+</body>
+</html>
